@@ -1,3 +1,4 @@
+// WORDVAULT 5 — engine.js: the pure rules module (scoring, Vault Meter, hard mode, daily seed).
 // engine.js — WORDVAULT 5 rules, with no DOM in it.
 // scoreGuess: two-pass letter feedback (correct / present / absent) that handles
 // repeated letters the strict way — a letter is only "present" as many times as

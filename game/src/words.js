@@ -1,3 +1,4 @@
+// WORDVAULT 5 — words.js: the dictionary module (hidden answers + accepted guesses).
 // words.js — the WORDVAULT 5 dictionary.
 // ANSWERS: 575 common 5-letter words the vault can hide (one is picked per game).
 // EXTRA_GUESSES: further real 5-letter words accepted as guesses but never hidden.

@@ -1,3 +1,4 @@
+// WORDVAULT 5 — game.js: the page controller module (board, keyboard, modes, timer, stats).
 // game.js — WORDVAULT 5 controller: board, keyboard, modes, timer, stats.
 // The rules live in engine.js and the dictionary in words.js; this file only
 // owns the page. It also stages the deterministic ?shot= states the maker's
