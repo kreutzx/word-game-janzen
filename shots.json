@@ -1,1 +1,1 @@
-[{"name":"1-cover.jpg","query":"?shot=start&seed=1"},{"name":"2-midgame.jpg","query":"?shot=mid&seed=1"},{"name":"3-win.jpg","query":"?shot=win&seed=1"},{"name":"4-blitz.jpg","query":"?shot=blitz&seed=1"}]
+[{"name":"1-cover.jpg","query":"?shot=start"},{"name":"2-midgame.jpg","query":"?shot=mid"},{"name":"3-flip.jpg","query":"?shot=flip"},{"name":"4-end.jpg","query":"?shot=end"}]

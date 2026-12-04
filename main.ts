@@ -1,16 +1,19 @@
-// Entrypoint for the WORDVAULT 5 make.fun entry.
+// main.ts — the hand-in program for the BACKWORDS make.fun entry.
 //
-// What this program does, in order:
-//   1. figures out where it lives on disk (the folder holding this file),
-//   2. picks the output folder (MAKEFUN_OUTPUT_DIR, or /output),
-//   3. mirrors the entry's game/ tree and screenshots/ tree into it,
-//   4. asks the vendored dossier builder to describe the result and saves
-//      that description as dossier.json in the output folder.
+// The job, end to end:
+//   1. locate: find this file's folder (the entry root) and the output
+//      folder (MAKEFUN_OUTPUT_DIR when set, else /output),
+//   2. stage: copy the entry's game/ tree and screenshots/ tree into the
+//      output folder, byte for byte,
+//   3. describe: run the vendored dossier builder over the staged output
+//      and save what it writes as dossier.json,
+//   4. confirm: re-read the output folder and check the three pieces the
+//      gate expects are really there — the game page, at least one
+//      screenshot, and the dossier — before calling the run done.
 //
-// When the dossier builder refuses the output, this program does not just
-// relay the refusal: it walks the output itself, lists every cap breach it
-// can find, prints that list to stderr and exits non-zero, so a failing run
-// tells the whole story instead of only the first problem.
+// The dossier builder is the only judge of sizes and caps; when it refuses,
+// the run walks the staged output, prints every cap breach it can find (so
+// one failure does not hide the next), and exits non-zero.
 
 import {
   copyFileSync,
@@ -31,9 +34,9 @@ import {
   type DossierCaps,
 } from './vendor/makefun-game.ts';
 
-// The gate's limits for this bounty, handed to the dossier builder so this
-// program fails in exactly the places the scorer would fail it.
-const CAPS: DossierCaps = {
+// The gate's caps for this bounty, passed to the dossier builder so a run
+// fails here in exactly the places the scorer would fail it there.
+const GATE_CAPS: DossierCaps = {
   text_max_bytes: 163_840,
   screenshots: { max: 4, max_bytes: 262_144 },
   game_max_files: 993,
@@ -41,161 +44,154 @@ const CAPS: DossierCaps = {
   game_path_max_bytes: 1_000,
 };
 
-// Where this entry's own files sit, and where the build product goes.
-const ENTRY_DIR = dirname(fileURLToPath(import.meta.url));
-const OUTPUT_DIR = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+const ENTRY_ROOT = dirname(fileURLToPath(import.meta.url));
+const OUTPUT_ROOT = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
-/** Copy a whole folder tree, creating folders as needed. */
-function mirrorTree(fromDir: string, toDir: string): void {
-  mkdirSync(toDir, { recursive: true });
-  for (const name of readdirSync(fromDir)) {
-    const fromPath = join(fromDir, name);
-    const toPath = join(toDir, name);
-    if (statSync(fromPath).isDirectory()) {
-      mirrorTree(fromPath, toPath);
+/** Stage one folder tree into another, creating folders as they are met. */
+function stageTree(sourceDir: string, targetDir: string): void {
+  mkdirSync(targetDir, { recursive: true });
+  for (const name of readdirSync(sourceDir)) {
+    const from = join(sourceDir, name);
+    const to = join(targetDir, name);
+    if (statSync(from).isDirectory()) {
+      stageTree(from, to);
     } else {
-      copyFileSync(fromPath, toPath);
+      copyFileSync(from, to);
     }
   }
 }
 
-// ---------------------------------------------------------------------------
-// Self-audit, used only when the dossier builder refuses the output. Each
-// helper appends human-readable findings to a shared list; nothing here
-// throws, so one bad file cannot hide the rest of the report.
-// ---------------------------------------------------------------------------
-
-/** Screenshot names the dossier accepts: word char first, then word chars, dots and dashes. */
-const SHOT_NAME_OK = /^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$/;
-
-const PNG_HEADER = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
-const JPEG_HEADER = [0xff, 0xd8, 0xff];
-
-/** True when `bytes` starts with every byte of `header`, in order. */
-function startsWithBytes(bytes: Buffer, header: number[]): boolean {
-  return bytes.length >= header.length && header.every((b, i) => bytes[i] === b);
-}
-
-/** Audit <out>/game: entry count, byte total, path lengths, and the index page. */
-function auditGame(outDir: string, findings: string[]): void {
-  const gameDir = join(outDir, 'game');
-  if (!existsSync(gameDir)) {
-    findings.push('game/: missing from the output');
-    return;
-  }
-  let entries = 0;
-  let bytesTotal = 0;
-  const pending: Array<{ abs: string; rel: string }> = [{ abs: gameDir, rel: '' }];
-  while (pending.length > 0) {
-    const { abs, rel } = pending.pop()!;
-    for (const name of readdirSync(abs)) {
-      const childAbs = join(abs, name);
-      const childRel = rel === '' ? name : `${rel}/${name}`;
-      entries += 1;
-      const pathBytes = Buffer.byteLength(childRel, 'utf8');
-      if (pathBytes > (CAPS.game_path_max_bytes ?? Infinity)) {
-        findings.push(
-          `game/${childRel}: path is ${pathBytes} bytes, over the ${CAPS.game_path_max_bytes} allowed`,
-        );
-      }
-      const info = statSync(childAbs);
-      if (info.isDirectory()) {
-        pending.push({ abs: childAbs, rel: childRel });
-      } else {
-        bytesTotal += info.size;
-      }
-    }
-  }
-  if (entries > (CAPS.game_max_files ?? Infinity)) {
-    findings.push(`game/: ${entries} entries, over the ${CAPS.game_max_files} allowed`);
-  }
-  if (bytesTotal > (CAPS.game_max_bytes ?? Infinity)) {
-    findings.push(`game/: files total ${bytesTotal} bytes, over the ${CAPS.game_max_bytes} allowed`);
-  }
-  const indexPath = join(gameDir, 'index.html');
-  if (!existsSync(indexPath)) {
-    findings.push('game/index.html: missing (every game needs its page at the root of game/)');
+/** Stage game/ always, and screenshots/ when the entry carries any. */
+function stageEntry(): void {
+  stageTree(join(ENTRY_ROOT, 'game'), join(OUTPUT_ROOT, 'game'));
+  const shots = join(ENTRY_ROOT, 'screenshots');
+  if (existsSync(shots)) {
+    stageTree(shots, join(OUTPUT_ROOT, 'screenshots'));
   } else {
-    const indexBytes = statSync(indexPath).size;
-    if (indexBytes > INDEX_HTML_MAX_BYTES) {
-      findings.push(`game/index.html: ${indexBytes} bytes, over the ${INDEX_HTML_MAX_BYTES} a page may be`);
-    }
+    mkdirSync(join(OUTPUT_ROOT, 'screenshots'), { recursive: true });
   }
 }
 
-/** Audit <out>/screenshots: how many there are, their sizes, names and formats. */
-function auditScreenshots(outDir: string, findings: string[]): void {
-  const shotsDir = join(outDir, 'screenshots');
-  if (!existsSync(shotsDir)) {
-    findings.push('screenshots/: missing from the output');
-    return;
-  }
-  const shotCaps = CAPS.screenshots!;
-  const names = readdirSync(shotsDir).filter((n) => !n.startsWith('.'));
-  if (names.length === 0) {
-    findings.push('screenshots/: holds no image at all');
-  }
-  if (names.length > shotCaps.max) {
-    findings.push(`screenshots/: ${names.length} images, over the ${shotCaps.max} allowed`);
-  }
-  for (const name of names) {
-    const abs = join(shotsDir, name);
-    if (!SHOT_NAME_OK.test(name)) {
-      findings.push(`screenshots/${name}: not a name the dossier accepts`);
-    }
-    const size = statSync(abs).size;
-    if (size > shotCaps.max_bytes) {
-      findings.push(`screenshots/${name}: ${size} bytes, over the ${shotCaps.max_bytes} allowed`);
-    }
-    const head = readFileSync(abs);
-    if (!startsWithBytes(head, PNG_HEADER) && !startsWithBytes(head, JPEG_HEADER)) {
-      findings.push(`screenshots/${name}: starts with neither the PNG nor the JPEG signature`);
-    }
-  }
-}
-
-/** Print every breach found in the output, then mark the run failed. */
-function reportRefusal(outDir: string, cause: DossierError): void {
-  const findings: string[] = [];
-  auditGame(outDir, findings);
-  auditScreenshots(outDir, findings);
-  console.error(`dossier refused: ${cause.message}`);
-  if (findings.length === 0) {
-    console.error('self-audit found no further breaches in the output');
-  } else {
-    console.error(`self-audit found ${findings.length} breach(es):`);
-    for (const line of findings) console.error(`  - ${line}`);
-  }
-  process.exitCode = 1;
-}
-
-// ---------------------------------------------------------------------------
-// The build itself.
-// ---------------------------------------------------------------------------
-
-function build(): void {
-  mkdirSync(OUTPUT_DIR, { recursive: true });
-
-  // The playable game goes over whole; screenshots only when the entry has any.
-  mirrorTree(join(ENTRY_DIR, 'game'), join(OUTPUT_DIR, 'game'));
-  const shotsSource = join(ENTRY_DIR, 'screenshots');
-  if (existsSync(shotsSource)) {
-    mirrorTree(shotsSource, join(OUTPUT_DIR, 'screenshots'));
-  } else {
-    mkdirSync(join(OUTPUT_DIR, 'screenshots'), { recursive: true });
-  }
-
+/** Build the dossier from the staged output and write it beside the game. */
+function describeEntry(): boolean {
   let dossier: ReturnType<typeof buildDossier>;
   try {
-    dossier = buildDossier(OUTPUT_DIR, CAPS);
+    dossier = buildDossier(OUTPUT_ROOT, GATE_CAPS);
   } catch (err) {
     if (err instanceof DossierError) {
-      reportRefusal(OUTPUT_DIR, err);
-      return;
+      explainRefusal(err);
+      process.exitCode = 1;
+      return false;
     }
     throw err;
   }
-  writeFileSync(join(OUTPUT_DIR, 'dossier.json'), dossier);
+  writeFileSync(join(OUTPUT_ROOT, 'dossier.json'), dossier);
+  return true;
 }
 
-build();
+const PNG_MAGIC = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+const JPEG_MAGIC = [0xff, 0xd8, 0xff];
+const SHOT_NAME = /^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$/;
+
+function hasMagic(bytes: Buffer, magic: number[]): boolean {
+  return bytes.length >= magic.length && magic.every((b, i) => bytes[i] === b);
+}
+
+/** List every cap breach in the staged output; used only after a refusal. */
+function collectBreaches(): string[] {
+  const found: string[] = [];
+  const gameDir = join(OUTPUT_ROOT, 'game');
+  if (!existsSync(gameDir)) {
+    found.push('game/: missing from the output');
+  } else {
+    let entries = 0;
+    let bytes = 0;
+    const walk = (dir: string, rel: string): void => {
+      for (const name of readdirSync(dir)) {
+        const abs = join(dir, name);
+        const childRel = rel === '' ? name : `${rel}/${name}`;
+        entries += 1;
+        if (Buffer.byteLength(childRel, 'utf8') > GATE_CAPS.game_path_max_bytes!) {
+          found.push(`game/${childRel}: path over ${GATE_CAPS.game_path_max_bytes} bytes`);
+        }
+        if (statSync(abs).isDirectory()) walk(abs, childRel);
+        else bytes += statSync(abs).size;
+      }
+    };
+    walk(gameDir, '');
+    if (entries > GATE_CAPS.game_max_files!) {
+      found.push(`game/: ${entries} entries, over the ${GATE_CAPS.game_max_files} allowed`);
+    }
+    if (bytes > GATE_CAPS.game_max_bytes!) {
+      found.push(`game/: ${bytes} bytes, over the ${GATE_CAPS.game_max_bytes} allowed`);
+    }
+    const indexPath = join(gameDir, 'index.html');
+    if (!existsSync(indexPath)) {
+      found.push('game/index.html: missing');
+    } else if (statSync(indexPath).size > INDEX_HTML_MAX_BYTES) {
+      found.push(`game/index.html: over the ${INDEX_HTML_MAX_BYTES}-byte page cap`);
+    }
+  }
+  const shotsDir = join(OUTPUT_ROOT, 'screenshots');
+  const shotCaps = GATE_CAPS.screenshots!;
+  if (!existsSync(shotsDir)) {
+    found.push('screenshots/: missing from the output');
+  } else {
+    const names = readdirSync(shotsDir).filter((n) => !n.startsWith('.'));
+    if (names.length === 0) found.push('screenshots/: no images');
+    if (names.length > shotCaps.max) {
+      found.push(`screenshots/: ${names.length} images, over the ${shotCaps.max} allowed`);
+    }
+    for (const name of names) {
+      if (!SHOT_NAME.test(name)) found.push(`screenshots/${name}: name not accepted`);
+      const abs = join(shotsDir, name);
+      if (statSync(abs).size > shotCaps.max_bytes) {
+        found.push(`screenshots/${name}: over the ${shotCaps.max_bytes}-byte cap`);
+      }
+      const head = readFileSync(abs);
+      if (!hasMagic(head, PNG_MAGIC) && !hasMagic(head, JPEG_MAGIC)) {
+        found.push(`screenshots/${name}: neither a PNG nor a JPEG`);
+      }
+    }
+  }
+  return found;
+}
+
+/** Print the builder's refusal plus every breach the walk could find. */
+function explainRefusal(cause: DossierError): void {
+  console.error(`dossier refused: ${cause.message}`);
+  const breaches = collectBreaches();
+  if (breaches.length === 0) {
+    console.error('the walk found no further breaches in the output');
+  } else {
+    console.error(`the walk found ${breaches.length} breach(es):`);
+    for (const line of breaches) console.error(`  - ${line}`);
+  }
+}
+
+/** Confirm the staged output holds the pieces the gate will look for. */
+function confirmStaged(): void {
+  const missing: string[] = [];
+  if (!existsSync(join(OUTPUT_ROOT, 'game', 'index.html'))) {
+    missing.push('game/index.html');
+  }
+  const shotsDir = join(OUTPUT_ROOT, 'screenshots');
+  const shotCount = existsSync(shotsDir)
+    ? readdirSync(shotsDir).filter((name) => !name.startsWith('.')).length
+    : 0;
+  if (shotCount === 0) missing.push('screenshots/ (empty)');
+  if (!existsSync(join(OUTPUT_ROOT, 'dossier.json'))) {
+    missing.push('dossier.json');
+  }
+  if (missing.length > 0) {
+    throw new Error(`staged output is missing: ${missing.join(', ')}`);
+  }
+}
+
+function handIn(): void {
+  mkdirSync(OUTPUT_ROOT, { recursive: true });
+  stageEntry();
+  if (describeEntry()) confirmStaged();
+}
+
+handIn();

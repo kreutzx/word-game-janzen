@@ -1,147 +1,289 @@
-<!-- WORDVAULT 5 — index.html: the game page (board, keyboard, Vault Meter panel, mode controls). -->
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>WORDVAULT 5 — crack the hidden word before the vault seals</title>
+<title>BACKWORDS — every word is another word backwards</title>
 <style>
-  :root{
-    --bg:#121213; --panel:#1a1a1b; --line:#3a3a3c; --text:#f5f5f4; --muted:#a1a1aa;
-    --correct:#538d4e; --present:#b59f3b; --absent:#3a3a3c; --key:#818384; --keytext:#ffffff;
-    --accent:#7dd3fc; --danger:#f87171;
+  :root {
+    --ink: #1c2440;
+    --cream: #f8f1dc;
+    --gold: #f2c14e;
+    --teal: #39d0c4;
+    --red: #ff5d73;
+    --green: #43b581;
+    --amber: #e8a33d;
+    --grey: #5b6a8c;
+    --panel: #161e42;
+    --panel-edge: #2e3a6e;
+    --page: #0b1026;
   }
-  body.cb{ --correct:#0072b2; --present:#e69f00; }
-  *{ box-sizing:border-box; }
-  body{ margin:0; background:var(--bg); color:var(--text);
-    font-family:Verdana, Geneva, Tahoma, sans-serif; }
-  header{ text-align:center; padding:14px 10px 8px; border-bottom:1px solid var(--line); }
-  header h1{ margin:0; font-size:34px; letter-spacing:6px; font-weight:800; }
-  header h1 .five{ color:var(--accent); }
-  #specLine{ margin:6px 0 2px; color:var(--muted); font-size:13px; letter-spacing:.4px; }
-  #specLine b{ color:var(--text); }
-  main{ display:flex; gap:18px; justify-content:center; align-items:flex-start;
-    padding:14px 12px 20px; max-width:1120px; margin:0 auto; }
-  .stage{ width:520px; flex:none; text-align:center; }
-  #message{ min-height:24px; font-size:16px; font-weight:700; margin:2px 0 8px; }
-  #message.bad{ color:var(--danger); }
-  #board{ display:grid; grid-template-rows:repeat(6,54px); gap:6px; width:294px; margin:0 auto; }
-  .row{ display:grid; grid-template-columns:repeat(5,54px); gap:6px; }
-  .row.shake{ animation:shake .45s; }
-  @keyframes shake{ 10%,90%{transform:translateX(-2px)} 20%,80%{transform:translateX(3px)}
-    30%,50%,70%{transform:translateX(-5px)} 40%,60%{transform:translateX(5px)} }
-  .tile{ border:2px solid var(--line); display:flex; align-items:center; justify-content:center;
-    font-size:30px; font-weight:800; text-transform:uppercase; background:transparent; }
-  .tile.filled{ border-color:#565f5e; animation:pop .12s; }
-  @keyframes pop{ 50%{ transform:scale(1.12);} }
-  .tile.reveal{ animation:flip .5s ease forwards; }
-  @keyframes flip{ 0%{transform:rotateX(0)} 50%{transform:rotateX(-90deg)} 100%{transform:rotateX(0)} }
-  .tile.correct{ background:var(--correct); border-color:var(--correct); color:#fff; }
-  .tile.present{ background:var(--present); border-color:var(--present); color:#fff; }
-  .tile.absent{ background:var(--absent); border-color:var(--absent); color:#fff; }
-  .tile.peeked{ background:transparent; border-color:var(--accent); color:var(--accent); }
-  #banner{ display:none; margin:12px auto 0; max-width:470px; background:var(--panel);
-    border:1px solid var(--accent); border-radius:10px; padding:12px 14px; }
-  #banner.show{ display:block; }
-  #banner h2{ margin:0 0 4px; font-size:22px; }
-  #banner p{ margin:3px 0; font-size:14px; color:var(--muted); }
-  #banner p b{ color:var(--text); }
-  #keyboard{ margin:16px auto 0; user-select:none; }
-  .krow{ display:flex; justify-content:center; gap:6px; margin-bottom:7px; }
-  .key{ min-width:40px; height:54px; padding:0 6px; border:0; border-radius:5px; cursor:pointer;
-    background:var(--key); color:var(--keytext); font-size:15px; font-weight:700;
-    font-family:inherit; text-transform:uppercase; }
-  .key.wide{ min-width:64px; font-size:12px; }
-  .key.correct{ background:var(--correct); } .key.present{ background:var(--present); }
-  .key.absent{ background:#2c2c2e; color:#8e8e93; }
-  .side{ width:330px; flex:none; display:flex; flex-direction:column; gap:12px; }
-  .card{ background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
-  .card h3{ margin:0 0 8px; font-size:13px; letter-spacing:2px; color:var(--accent); text-transform:uppercase; }
-  .card p, .card li{ font-size:13.5px; line-height:1.45; color:#e4e4e7; }
-  .card ul{ margin:6px 0; padding-left:18px; }
-  #vaultBig{ font-size:40px; font-weight:800; line-height:1; }
-  #vaultBarWrap{ height:10px; background:#2c2c2e; border-radius:5px; margin-top:8px; overflow:hidden; }
-  #vaultBar{ height:100%; width:100%; background:var(--accent); transition:width .6s ease; }
-  .pills{ display:flex; gap:6px; flex-wrap:wrap; }
-  .pill{ border:1px solid var(--line); background:transparent; color:var(--text); border-radius:999px;
-    padding:7px 12px; font-size:13px; font-weight:700; cursor:pointer; font-family:inherit; }
-  .pill.on{ background:var(--accent); color:#082f49; border-color:var(--accent); }
-  .pill:disabled{ opacity:.45; cursor:default; }
-  .btnrow{ display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
-  .stats{ display:grid; grid-template-columns:repeat(4,1fr); text-align:center; }
-  .stats div b{ display:block; font-size:24px; }
-  .stats div span{ font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; }
-  .swatch{ display:inline-block; width:14px; height:14px; border-radius:3px; vertical-align:-2px; margin-right:5px; }
-  label.toggle{ display:flex; align-items:center; gap:8px; font-size:13.5px; cursor:pointer; }
-  #timer{ font-size:22px; font-weight:800; }
-  #timer.low{ color:var(--danger); }
-  .small{ font-size:12px; color:var(--muted); }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, Verdana, sans-serif;
+    color: #eef1ff;
+    background:
+      radial-gradient(900px 500px at 15% -10%, #27306b 0%, transparent 60%),
+      radial-gradient(800px 500px at 90% 110%, #123a4d 0%, transparent 55%),
+      var(--page);
+    min-height: 100vh;
+  }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 18px 22px 26px; }
+
+  /* ---------- header ---------- */
+  header { display: flex; align-items: flex-end; gap: 22px; flex-wrap: wrap; }
+  .logo { line-height: 0.95; }
+  .logo .name {
+    font-size: 44px; font-weight: 900; letter-spacing: 3px; color: var(--cream);
+  }
+  .logo .name .flip-letter { color: var(--gold); display: inline-block; transform: scaleX(-1); }
+  .logo .tag { color: var(--teal); font-size: 15px; font-weight: 600; letter-spacing: 0.4px; margin-top: 5px; }
+  .stats { display: flex; gap: 10px; margin-left: auto; flex-wrap: wrap; }
+  .chip {
+    background: var(--panel); border: 1px solid var(--panel-edge); border-radius: 12px;
+    padding: 7px 13px; min-width: 86px; text-align: center;
+  }
+  .chip .k { font-size: 10px; letter-spacing: 2px; color: #93a3d4; font-weight: 700; }
+  .chip .v { font-size: 21px; font-weight: 800; color: var(--cream); margin-top: 1px; }
+  .chip .v.hearts { color: var(--red); letter-spacing: 2px; font-size: 18px; }
+
+  /* ---------- layout ---------- */
+  main { display: grid; grid-template-columns: 1fr 342px; gap: 18px; margin-top: 18px; }
+  .stage, .side {
+    background: var(--panel); border: 1px solid var(--panel-edge); border-radius: 18px;
+  }
+  .stage { padding: 22px 26px 24px; min-height: 596px; display: flex; flex-direction: column; }
+  .side { padding: 18px 20px; }
+  .side h2 { margin: 0 0 10px; font-size: 13px; letter-spacing: 2.5px; color: var(--gold); }
+  .side p, .side li { font-size: 14px; line-height: 1.45; color: #cdd6f5; }
+  .side ul { margin: 6px 0 0; padding-left: 18px; }
+  .side li { margin: 4px 0; }
+  .side .rule-block { border-top: 1px solid var(--panel-edge); padding-top: 12px; margin-top: 14px; }
+  .side b { color: var(--cream); }
+  .mirror-demo {
+    background: #0d1330; border: 1px solid var(--panel-edge); border-radius: 12px;
+    padding: 12px 14px 8px; text-align: center; margin: 4px 0 6px;
+  }
+  .mirror-demo .w { font-size: 25px; font-weight: 900; letter-spacing: 4px; color: var(--cream); }
+  .mirror-demo .line {
+    height: 3px; border-radius: 2px; margin: 5px 6px 1px;
+    background: linear-gradient(90deg, transparent, var(--teal), transparent);
+  }
+  .mirror-demo .w.back { color: var(--gold); }
+  .mirror-demo .cap { font-size: 11px; color: #93a3d4; letter-spacing: 1px; margin-top: 5px; }
+
+  /* ---------- the mirror card ---------- */
+  .card-zone { perspective: 1100px; display: flex; justify-content: center; padding: 8px 0 2px; }
+  .card {
+    width: 520px; height: 218px; position: relative;
+    transform-style: preserve-3d; transition: transform 0.65s cubic-bezier(0.2, 0.7, 0.3, 1.2);
+  }
+  .card.flipped { transform: rotateY(180deg); }
+  .face {
+    position: absolute; inset: 0; backface-visibility: hidden; border-radius: 16px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: linear-gradient(160deg, #fffdf4, var(--cream) 55%, #eee0b8);
+    color: var(--ink); box-shadow: 0 14px 30px rgba(0,0,0,0.45);
+    border: 3px solid #d9c98f; overflow: hidden;
+  }
+  .face.back { transform: rotateY(180deg); background: linear-gradient(160deg, #eafff6, #cdeedd 60%, #a8dcbc); border-color: #7cc79b; }
+  .card.palindrome .face.front { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(242,193,78,0.35), 0 14px 30px rgba(0,0,0,0.45); }
+  .pal-badge {
+    position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+    background: var(--gold); color: #4a3405; font-size: 11px; font-weight: 800;
+    letter-spacing: 1.5px; padding: 3px 10px; border-radius: 999px; display: none; white-space: nowrap;
+  }
+  .card.palindrome .pal-badge { display: block; }
+  .shown-word { font-size: 54px; font-weight: 900; letter-spacing: 8px; margin-top: 8px; }
+  .mirror-line {
+    width: 78%; height: 4px; border-radius: 2px; margin: 7px 0 3px;
+    background: linear-gradient(90deg, transparent, #7fd8d0 30%, #7fd8d0 70%, transparent);
+  }
+  .reflection {
+    font-size: 54px; font-weight: 900; letter-spacing: 8px; color: #31406e;
+    transform: scaleY(-1); opacity: 0.30; filter: blur(1.2px);
+    -webkit-mask-image: linear-gradient(to top, #000 30%, transparent 92%);
+            mask-image: linear-gradient(to top, #000 30%, transparent 92%);
+  }
+  .clue { margin-top: 12px; font-size: 16.5px; color: #45507a; font-weight: 600; text-align: center; padding: 0 26px; }
+  .clue b { color: var(--ink); }
+  #clueText { color: #cdd6f5; }
+  #clueText b { color: var(--gold); }
+  .back-word { font-size: 54px; font-weight: 900; letter-spacing: 8px; color: #14532d; }
+  .back-points { font-size: 24px; font-weight: 900; color: #b8860b; margin-top: 6px; }
+  .back-note { font-size: 14px; color: #2c5f43; font-weight: 700; letter-spacing: 1px; margin-top: 2px; }
+
+  /* ---------- typing & feedback ---------- */
+  .tiles { display: flex; gap: 7px; justify-content: center; margin-top: 18px; min-height: 56px; }
+  .tile {
+    width: 46px; height: 54px; border-radius: 10px; border: 2px solid var(--panel-edge);
+    background: #0d1330; color: var(--cream); font-size: 27px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center; text-transform: uppercase;
+  }
+  .tile.filled { border-color: var(--teal); animation: pop 0.12s ease-out; }
+  .tile.right { background: var(--green); border-color: var(--green); color: #fff; }
+  .tile.in { background: var(--amber); border-color: var(--amber); color: #fff; }
+  .tile.out { background: var(--grey); border-color: var(--grey); color: #dfe6ff; }
+  .tile.hint { border-color: var(--gold); color: var(--gold); }
+  @keyframes pop { 0% { transform: scale(1.18); } 100% { transform: scale(1); } }
+  .mirror-ghost { text-align: center; margin-top: 8px; font-size: 14px; color: #7f8fc4; letter-spacing: 3px; min-height: 19px; }
+  .mirror-ghost b { color: var(--teal); font-weight: 700; }
+  .message { text-align: center; min-height: 24px; margin-top: 9px; font-size: 16px; font-weight: 700; color: var(--cream); }
+  .message.bad { color: var(--red); }
+  .message.good { color: var(--teal); }
+  .shake { animation: shake 0.4s; }
+  @keyframes shake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-9px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-6px); } 80% { transform: translateX(5px); } }
+
+  /* ---------- keyboard & buttons ---------- */
+  .keyboard { margin-top: auto; padding-top: 14px; }
+  .krow { display: flex; gap: 6px; justify-content: center; margin-top: 6px; }
+  .key {
+    min-width: 42px; height: 46px; padding: 0 8px; border: none; border-radius: 9px; cursor: pointer;
+    background: #2a3560; color: #eef1ff; font-size: 16px; font-weight: 700; font-family: inherit;
+  }
+  .key:hover { background: #36437a; }
+  .key.wide { min-width: 74px; font-size: 13px; letter-spacing: 1px; }
+  .key.right { background: var(--green); }
+  .key.in { background: var(--amber); }
+  .key.out { background: #1a2142; color: #66739c; }
+  .actions { display: flex; gap: 10px; justify-content: center; margin-top: 16px; flex-wrap: wrap; }
+  .btn {
+    border: none; cursor: pointer; font-family: inherit; font-weight: 800; letter-spacing: 0.6px;
+    border-radius: 12px; padding: 12px 22px; font-size: 15px;
+  }
+  .btn.gold { background: var(--gold); color: #43300a; }
+  .btn.gold:hover { background: #ffd068; }
+  .btn.ghost { background: transparent; color: var(--teal); border: 2px solid var(--teal); }
+  .btn.ghost:hover { background: rgba(57,208,196,0.12); }
+  .btn:disabled { opacity: 0.4; cursor: default; }
+
+  /* ---------- start & end panels ---------- */
+  .panel-center { text-align: center; padding: 12px 30px 0; }
+  .panel-center h1 { font-size: 31px; margin: 4px 0 6px; color: var(--cream); letter-spacing: 0.5px; }
+  .panel-center p { font-size: 16.5px; line-height: 1.5; color: #cdd6f5; max-width: 560px; margin: 8px auto; }
+  .panel-center p b { color: var(--gold); }
+  .end-lines { max-width: 430px; margin: 14px auto 0; text-align: left; font-size: 16px; }
+  .end-lines .row { display: flex; justify-content: space-between; padding: 6px 2px; border-bottom: 1px dashed var(--panel-edge); color: #cdd6f5; }
+  .end-lines .row b { color: var(--cream); }
+  .end-lines .row.total { border-bottom: none; font-size: 19px; }
+  .end-lines .row.total b { color: var(--gold); }
+  .grade { font-size: 25px; font-weight: 900; color: var(--gold); letter-spacing: 1px; margin-top: 8px; }
+  .hidden { display: none !important; }
 </style>
 </head>
 <body>
-<header>
-  <h1>WORDVAULT <span class="five">5</span></h1>
-  <p id="specLine">loading the vault…</p>
-</header>
-<main>
-  <section class="stage">
-    <div id="message" role="status"></div>
-    <div id="board" aria-label="guess board"></div>
-    <div id="banner"></div>
-    <div id="keyboard" aria-label="on-screen keyboard"></div>
-    <p class="small">Type with your real keyboard or tap the keys. Enter submits, ⌫ deletes.</p>
-  </section>
-  <aside class="side">
-    <div class="card" id="vaultCard">
-      <h3>The Vault Meter — the twist</h3>
-      <div id="vaultBig">–</div>
-      <p style="margin:4px 0 0">hidden words still possible</p>
-      <div id="vaultBarWrap"><div id="vaultBar"></div></div>
-      <p class="small">Every guess shows how many of the vault's words survive your clues.
-        Watch 575 possibilities narrow to 1 — deduction you can see.</p>
+<div class="wrap">
+  <header>
+    <div class="logo">
+      <div class="name">BACK<span class="flip-letter">W</span>ORDS</div>
+      <div class="tag">Every word on the card is another word, read backwards. Type the flip!</div>
     </div>
-    <div class="card">
-      <h3>Mode — 3 ways to play</h3>
-      <div class="pills" id="modePills">
-        <button class="pill on" data-mode="classic">1 · Classic</button>
-        <button class="pill" data-mode="hard">2 · Hard</button>
-        <button class="pill" data-mode="blitz">3 · Blitz 3:00</button>
-      </div>
-      <p class="small" id="modeBlurb">Classic: 6 guesses, no clock. Hard: every revealed hint must be reused.
-        Blitz: the vault seals in 3:00 — run out of time and you lose.</p>
-      <div class="btnrow">
-        <button class="pill" id="dailyBtn">☀ Daily vault</button>
-        <button class="pill" id="randomBtn">⚄ Random vault</button>
-        <span id="timer" style="margin-left:auto"></span>
-      </div>
-      <div class="btnrow">
-        <button class="pill" id="peekBtn">◉ Peek 1 letter (−150 pts)</button>
-      </div>
-      <p class="small">Peek spends your 1 token to expose one hidden letter in place.</p>
+    <div class="stats">
+      <div class="chip"><div class="k">SCORE</div><div class="v" id="scoreVal">0</div></div>
+      <div class="chip"><div class="k">STREAK</div><div class="v" id="streakVal">0</div></div>
+      <div class="chip"><div class="k">HEARTS</div><div class="v hearts" id="heartsVal">♥♥♥</div></div>
+      <div class="chip"><div class="k">CARD</div><div class="v" id="cardVal">– / 10</div></div>
+      <div class="chip"><div class="k">TIME</div><div class="v" id="timeVal">0:00</div></div>
     </div>
-    <div class="card">
-      <h3>Session stats</h3>
-      <div class="stats">
-        <div><b id="stPlayed">0</b><span>Played</span></div>
-        <div><b id="stWins">0</b><span>Won</span></div>
-        <div><b id="stStreak">0</b><span>Streak</span></div>
-        <div><b id="stBest">0</b><span>Best score</span></div>
+  </header>
+
+  <main>
+    <section class="stage">
+      <!-- start panel -->
+      <div id="startPanel" class="panel-center">
+        <h1>Read it backwards. It is another word.</h1>
+        <div class="card-zone">
+          <div class="card">
+            <div class="face front">
+              <div class="shown-word">STRESSED</div>
+              <div class="mirror-line"></div>
+              <div class="reflection">STRESSED</div>
+              <div class="clue">Flip it in the mirror and it spells <b>DESSERTS</b></div>
+            </div>
+          </div>
+        </div>
+        <p>Ten cards a run. Each card shows a word — <b>type the word it becomes read
+           backwards</b>. A clue describes the flipped word, and every wrong guess lights up
+           letter by letter. <b>Three hearts</b>: a wrong flip costs one.</p>
+        <div class="actions">
+          <button class="btn gold" id="dailyBtn">▶ TODAY'S 10 CARDS</button>
+          <button class="btn ghost" id="randomBtn">🎲 RANDOM RUN</button>
+        </div>
       </div>
-    </div>
-    <div class="card" id="helpCard">
-      <h3>How to play</h3>
-      <p>Guess the hidden <b>5-letter word</b> in <b>6 tries</b>. After each guess the tiles change:</p>
+
+      <!-- play panel -->
+      <div id="playPanel" class="hidden">
+        <div class="card-zone">
+          <div class="card" id="cardEl">
+            <div class="face front">
+              <div class="pal-badge">★ MIRROR TRAP — IT FLIPS TO ITSELF · DOUBLE POINTS ★</div>
+              <div class="shown-word" id="shownWord">DRAWER</div>
+              <div class="mirror-line"></div>
+              <div class="reflection" id="shownReflect">DRAWER</div>
+            </div>
+            <div class="face back">
+              <div class="back-word" id="backWord">REWARD</div>
+              <div class="back-points" id="backPoints">+180</div>
+              <div class="back-note">FLIPPED!</div>
+            </div>
+          </div>
+        </div>
+        <div class="clue" id="clueText"></div>
+        <div class="tiles" id="tiles"></div>
+        <div class="mirror-ghost" id="mirrorGhost"></div>
+        <div class="message" id="message"></div>
+        <div class="actions">
+          <button class="btn ghost" id="assistBtn">🪞 MIRROR ASSIST (1 per run)</button>
+        </div>
+        <div class="keyboard" id="keyboard"></div>
+      </div>
+
+      <!-- end panel -->
+      <div id="endPanel" class="panel-center hidden">
+        <h1 id="endTitle">RUN COMPLETE</h1>
+        <div class="grade" id="endGrade">Flip Wizard</div>
+        <div class="end-lines" id="endLines"></div>
+        <div class="actions">
+          <button class="btn gold" id="againBtn">↻ PLAY AGAIN</button>
+          <button class="btn ghost" id="againDailyBtn">▶ TODAY'S CARDS</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="side">
+      <h2>HOW TO PLAY</h2>
+      <div class="mirror-demo">
+        <div class="w">STRESSED</div>
+        <div class="line"></div>
+        <div class="w back">DESSERTS</div>
+        <div class="cap">THE SAME LETTERS, READ IN THE MIRROR</div>
+      </div>
       <ul>
-        <li><span class="swatch" style="background:var(--correct)"></span><b>Green</b> — right letter, right place.</li>
-        <li><span class="swatch" style="background:var(--present)"></span><b>Yellow</b> — right letter, wrong place.</li>
-        <li><span class="swatch" style="background:var(--absent)"></span><b>Grey</b> — letter not in the word, or no copies of it are left.</li>
+        <li><b>The flip:</b> every card's word, read backwards, is a different real word. Type that word.</li>
+        <li><b>The clue</b> under the card describes the flipped word — solve the clue, or reverse the letters.</li>
+        <li><b>Feedback:</b> a wrong flip still shows its letters — green right place, amber right letter wrong place, grey not in the word.</li>
+        <li><b>Hearts:</b> a wrong flip costs 1 of your 3 hearts. Lose them all and the mirror cracks.</li>
+        <li><b>Mirror traps:</b> gold cards are palindromes — they flip to themselves and pay <b>double</b>.</li>
+        <li><b>Mirror Assist:</b> once a run, reveal the flip's first and last letters (−50 pts if you solve it).</li>
       </ul>
-      <p><b>Scoring:</b> 600 for the win + 100 per unused row + up to 200 speed bonus
-        (400 in Blitz) − 150 if you peek. Lose, and the vault reveals its word.</p>
-      <label class="toggle"><input type="checkbox" id="cbToggle"> Colour-blind palette (blue / orange)</label>
-    </div>
-  </aside>
-</main>
-<script type="module" src="./src/game.js"></script>
+      <div class="rule-block">
+        <h2>SCORING</h2>
+        <p>40 + 20 per letter, +10 per streak step. Palindromes pay double.
+           Flip all 10 cards for a speed bonus of up to 600.</p>
+      </div>
+      <div class="rule-block">
+        <h2>CONTROLS</h2>
+        <p>Type on your keyboard or tap the keys. <b>Enter</b> flips, <b>⌫</b> deletes.
+           Today's run deals everyone the same 10 cards.</p>
+      </div>
+      <div class="rule-block">
+        <h2>THIS SESSION</h2>
+        <p id="sessionStats">Runs 0 · Best score 0 · Best streak 0</p>
+      </div>
+    </aside>
+  </main>
+</div>
+<script type="module" src="src/game.js"></script>
 </body>
 </html>
