@@ -1,69 +1,68 @@
-# BACKWORDS — every word is another word backwards · 47 mirror pairs · 16 palindromes · 10 cards a run · 3 hearts
+# LETTER DECAY — the word game that eats its own alphabet
 
 [![bounty](https://make.fun/badge/u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01.svg)](https://make.fun/bounty/u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01?utm_source=github&utm_medium=readme&utm_campaign=u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01)
 [![rank](https://make.fun/badge/u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01/kreutzx/word-game-janzen/rank.svg)](https://make.fun/bounty/u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01)
 [![reward](https://make.fun/badge/u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01/kreutzx/word-game-janzen/reward.svg)](https://make.fun/bounty/u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01?utm_source=github&utm_medium=readme&utm_campaign=u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01)
 
-**BACKWORDS** is an original word game that runs entirely from static files — no
-install, no network, no external assets. It is built on one piece of wordplay:
-some words, read backwards, are other words. STRESSED in the mirror is
-DESSERTS. DRAWER flips to REWARD. The game deals you the word; you type the flip.
+**LETTER DECAY** is an original word game that runs entirely from static
+files — no install, no network, no external assets. Guess a five-letter
+word in six tries, with the familiar green / amber / grey tiles. Then the
+twist bites.
 
-## The twist: the mirror
+## The twist: decay
 
-Every card shows a word above a mirror line, its reflection fading beneath it.
-The word it becomes read backwards is a different real word, and that is your
-answer. Each card also carries a clue describing the flipped word, so a card
-can be cracked two ways: reverse the letters in your head, or solve the clue
-and check it mirrors back. Two cards in every run are **mirror traps** —
-palindromes like LEVEL and KAYAK that flip to themselves, announced on a gold
-card and worth double.
+After **every** guess, one letter of the alphabet **crumbles away** and is
+banned for the rest of the game. A decayed letter cannot be typed at all —
+not on the on-screen keyboard, not on a physical one, not inside a guess.
+Whole words die with it: lose **E** and there goes APPLE, EAGLE and every
+plan you had. The decay rail on screen shows every letter still alive and
+every letter already gone, tilted and struck through in red.
 
-## How a run plays
+The game plays fair: it only ever bans letters that are **not** in the
+secret word, so the answer can always still be found. But your guessing
+space rots one letter at a time, which turns the usual opening-word
+routine on its head — a brilliant first guess that spends rare letters
+can cost you the alphabet you need later.
 
-- **10 cards** a run: 8 reversals and 2 palindromes, shuffled.
-- **The clue** under each card describes the word you are typing.
-- **Letter-by-letter feedback** — a wrong flip is not silent: its tiles light
-  green (right letter, right place), amber (right letter, wrong place) or grey
-  (not in the word), with strict duplicate handling, and the page tells you how
-  many letters sit in place.
-- **3 hearts** — a wrong flip costs one. Lose all three and the mirror cracks.
-- **Mirror Assist** — once per run, reveal the flip's first and last letters,
-  at −50 points if you go on to solve the card.
-- **Scoring** — 40 + 20 per letter + 10 per step of your current streak;
-  palindromes pay double; flip all 10 cards for a speed bonus of up to 600.
-  A finished run earns a title, from *Still Warming Up* to *Mirror Master*.
-- **Daily + Random runs** — the daily run is seeded by the calendar date, so
-  everyone who plays today flips the same 10 cards; Random deals a fresh set.
-- **Session stats** — runs played, best score and best streak, kept across
-  runs in the session.
-- **The mirror ghost** — as you type, the page shows your own letters read in
-  the mirror, so the mechanic is always on screen.
+## How a game plays
+
+- **6 guesses** at a five-letter secret, graded tile by tile with strict
+  duplicate handling.
+- **The decay** lands after each guess that does not win, announced in
+  words: which letter fell, and that it can never be typed again.
+- **Daily mode** — one puzzle per day, seeded by the date, the same word
+  for everyone. **Endless mode** — a fresh word every game.
+- **Stats that persist** — games played, win percentage, current and best
+  streaks, kept in localStorage.
+- **Share** — a finished game copies the familiar emoji grid to the
+  clipboard.
 
 ## Controls
 
-Type with a physical keyboard or tap the on-screen keys. **Enter** submits
-the flip, **⌫** deletes a letter. The Daily / Random buttons start a run, and
-the Mirror Assist button is mouse- or touch-friendly.
+Type with a physical keyboard or click the on-screen keys. **Enter**
+submits a guess, **⌫** deletes a letter. The **Daily** and **Endless**
+buttons in the header start each mode.
 
 ## Screenshots
 
-1. `screenshots/1-cover.jpg` — the cover: the STRESSED → DESSERTS mirror card,
-   the rules, and the two ways to start a run.
-2. `screenshots/2-midgame.jpg` — a run in progress: DRAWER on the card, a wrong
-   flip (REWADR) lit up letter by letter — 4 of 6 in place — one heart gone.
-3. `screenshots/3-flip.jpg` — the moment a card turns: STRESSED has flipped to
-   DESSERTS for +230, the typed word all green, streak at 4.
-4. `screenshots/4-end.jpg` — a finished run: all 10 cards flipped, the score
-   breakdown with the speed bonus, and the Mirror Master title.
+1. `screenshots/1-cover.jpg` — the cover: a fresh board, the how-to-play
+   panel with the rules and the decay twist, and the full decay rail.
+2. `screenshots/2-midgame.jpg` — a game in progress: three guesses graded,
+   three letters already decayed on the rail and struck off the keyboard,
+   and the message naming the letter that just fell.
+3. `screenshots/3-end.jpg` — a won game: the word found, the answer and
+   the stats line on the end panel, with Share and New word buttons.
+4. `screenshots/4-rail.jpg` — a late endless game with the rail heavily
+   decayed, showing how little alphabet is left to guess with.
 
 ## Layout
 
-- `game/index.html` — the page and all styling (no external fonts, images or scripts).
-- `game/src/pairs.js` — the deck: the reversal pairs with their clues, and the palindromes.
-- `game/src/deck.js` — run building with no DOM: the flip itself, the seeded shuffle, the daily seed.
-- `game/src/scoring.js` — points, streaks, the letter-by-letter grading of a guess, and the end-of-run titles.
-- `game/src/game.js` — the controller: cards, tiles, keyboard, timer, hearts, stats, and the deterministic `?shot=` states the screenshots were taken from.
+- `game/index.html` — the page, all styling, the rules panel (no external fonts, images or scripts).
+- `game/src/words.js` — the word lists: secrets the game may pick, and extra legal guesses.
+- `game/src/decay.js` — the decay mechanic: the seeded PRNG, the daily seed, and picking which letter falls.
+- `game/src/game.js` — the rules as a pure state machine: scoring a guess, applying bans, win and loss, the share grid.
+- `game/src/stats.js` — played / won / streak records in localStorage.
+- `game/src/ui.js` — the board, the decay rail, the keyboard, all on-screen feedback, and the deterministic `?shot=` states the screenshots were taken from.
 - `main.ts` — hands the entry in: copies `game/` and `screenshots/` to the output directory and writes `dossier.json` with the vendored `vendor/makefun-game.ts`.
 
 Play it locally with `node serve.ts`, then open http://localhost:8080.

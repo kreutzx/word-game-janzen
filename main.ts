@@ -1,4 +1,4 @@
-// main.ts — the hand-in program for the BACKWORDS make.fun entry.
+// main.ts — the hand-in program for the LETTER DECAY make.fun entry.
 //
 // The job, end to end:
 //   1. locate: find this file's folder (the entry root) and the output
